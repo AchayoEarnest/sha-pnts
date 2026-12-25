@@ -2,7 +2,7 @@
 *{box-sizing:border-box}body{margin:0;background:var(--mist);color:var(--navy);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif}
 header{display:flex;justify-content:space-between;background:var(--navy);color:#fff;padding:12px 24px}
 main{padding:24px}.panel{max-width:820px;margin:auto;background:#fff;border:1px solid var(--line);border-radius:10px;padding:24px}
-.narrow{max-width:360px}.wide{max-width:1000px}h2{margin-top:0}.panel+.panel{margin-top:16px}h1{margin:0 0 16px;font-size:1.5rem}
+.narrow{max-width:360px}.wide{max-width:1000px}h2{margin-top:0}.panel+.panel{margin-top:16px}.stat{border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0}.stat strong{display:block;font-size:1.6rem}h1{margin:0 0 16px;font-size:1.5rem}
 .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.three{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 label{display:block;margin-bottom:8px}input:not([type=radio],[type=checkbox]),select{display:block;width:100%;padding:10px;border:1px solid var(--line);border-radius:6px;font:inherit}
 fieldset{border:0;padding:0;margin:20px 0}legend{font-size:1.2rem;font-weight:700;margin-bottom:10px}

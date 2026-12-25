@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState, FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import './style.css'
+import { Admin } from './admin'
+import { Management } from './management'
+import { Ward, Alerts } from './ward'
 import { api, label, values, Session } from './shared'
 import { Find, History, Found } from './cases'
 
@@ -104,7 +107,7 @@ function Desk({ session }: { session: Session }) {
             const { done, value } = await reader.read()
             if (done) break
             const found = new TextDecoder().decode(value).match(/SHA-\d{4}-\d+/)
-            if (found) { setAlert('New referral ' + found[0]); load() }
+            if (found) { setAlert('Attention needed: ' + found[0]); load() }
           }
         } catch { /* reconnect below */ }
         await new Promise(r => setTimeout(r, 3000))
@@ -155,7 +158,10 @@ function App() {
     <header><b>SHA patient navigation</b>{session && <button onClick={() => setSession(null)}>Sign out</button>}</header>
     <main>{!session ? <Login done={setSession} />
       : session.role === 'clerk' ? <Clerk session={session} />
-      : session.role === 'sha_officer' ? <><Desk session={session} /><Find session={session} /></>
+      : session.role === 'sha_officer' ? <><Alerts session={session} /><Desk session={session} /><Find session={session} /></>
+      : session.role === 'ward' ? <Ward session={session} />
+      : session.role === 'management' ? <Management session={session} />
+      : session.role === 'admin' ? <Admin session={session} />
       : <p>This role has no screen yet.</p>}</main>
   </>
 }
