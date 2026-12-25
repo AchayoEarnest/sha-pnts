@@ -75,6 +75,11 @@ func login(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &in) {
 		return
 	}
+	key := strings.ToLower(in.Username)
+	if !logins.take(key) {
+		fail(w, 429, "too many attempts, try again in 15 minutes")
+		return
+	}
 	var c claims
 	err := db.QueryRowContext(r.Context(), `SELECT id,role FROM users WHERE username=$1 AND active
 		AND password_hash=crypt($2,password_hash)`, in.Username, in.Password).Scan(&c.UID, &c.Role)
@@ -85,6 +90,7 @@ func login(w http.ResponseWriter, r *http.Request) {
 		oops(w, err)
 		return
 	}
+	logins.reset(key)
 	c.ExpiresAt = jwt.NewNumericDate(time.Now().Add(30 * time.Minute))
 	t, err := jwt.NewWithClaims(jwt.SigningMethodHS256, c).SignedString(secret)
 	if err != nil {
@@ -104,7 +110,7 @@ func allow(h http.HandlerFunc, roles ...string) http.HandlerFunc {
 			fail(w, 401, "unauthorized")
 		} else if !slices.Contains(roles, c.Role) {
 			fail(w, 403, "forbidden")
-		} else {
+		} else if admit(w, r, c) {
 			h(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, c)))
 		}
 	}
@@ -320,7 +326,17 @@ func main() {
 	r.Post("/api/v1/patients/search", allow(search, "clerk", "sha_officer"))
 	r.Put("/api/v1/admissions/{id}/payment-preference", allow(changePreference, "clerk", "sha_officer"))
 	r.Get("/api/v1/sha/referrals/{id}/history", allow(history, "sha_officer"))
+	r.Get("/api/v1/ward/patients", allow(wardPatients, "ward"))
+	r.Post("/api/v1/admissions/{id}/ward-actions", allow(wardAction, "ward"))
+	r.Get("/api/v1/discharge/alerts", allow(alerts, "sha_officer"))
+	r.Put("/api/v1/discharge/alerts/{id}/resolve", allow(resolveAlert, "sha_officer"))
+	r.Get("/api/v1/dashboard/management", allow(management, "management"))
+	r.Get("/api/v1/reports/unresolved-cases", allow(unresolvedCSV, "management"))
+	r.Get("/api/v1/users", allow(listUsers, "admin"))
+	r.Post("/api/v1/users", allow(createUser, "admin"))
+	r.Put("/api/v1/users/{id}/active", allow(setActive, "admin"))
 	startWorker()
 	s := &http.Server{Addr: ":8080", Handler: r, ReadHeaderTimeout: 5 * time.Second}
+	log.Println("API running on port 8080. Leave this window open.")
 	log.Fatal(s.ListenAndServe())
 }

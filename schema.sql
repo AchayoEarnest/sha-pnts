@@ -26,3 +26,10 @@ CREATE UNIQUE INDEX one_off_sms ON notifications(referral_id,template)
 CREATE TABLE preference_changes(id SERIAL PRIMARY KEY, admission_id INT NOT NULL REFERENCES admissions,
   previous TEXT NOT NULL, new TEXT NOT NULL, reason TEXT NOT NULL,
   changed_by INT NOT NULL REFERENCES users, changed_at TIMESTAMPTZ NOT NULL DEFAULT now());
+ALTER TABLE users ADD COLUMN department TEXT NOT NULL DEFAULT '';
+CREATE TABLE ward_actions(id SERIAL PRIMARY KEY, admission_id INT NOT NULL REFERENCES admissions,
+  staff_id INT NOT NULL REFERENCES users, action TEXT NOT NULL, remarks TEXT NOT NULL, at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE TABLE desk_alerts(id SERIAL PRIMARY KEY, admission_id INT NOT NULL REFERENCES admissions, kind TEXT NOT NULL,
+  raised_by INT NOT NULL REFERENCES users, created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  resolved_at TIMESTAMPTZ, resolved_by INT REFERENCES users, resolution TEXT);
+CREATE UNIQUE INDEX one_open_alert ON desk_alerts(admission_id,kind) WHERE resolved_at IS NULL;
