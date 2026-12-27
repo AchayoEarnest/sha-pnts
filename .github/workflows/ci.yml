@@ -1,0 +1,41 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: ci-only, POSTGRES_DB: shapnts }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres" --health-interval 5s --health-retries 20
+    env:
+      PGPASSWORD: ci-only
+      DATABASE_URL: postgres://postgres:ci-only@localhost:5432/shapnts?sslmode=disable
+      JWT_SECRET: ci-only-secret-not-used-anywhere-else-0000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.23", cache: false }
+      - run: go mod tidy
+      - run: go vet ./...
+      - run: go test ./...
+      - run: go build -o sha-api .
+      - name: Load database
+        run: for f in schema.sql upgrade.sql seed_dev.sql; do psql -h localhost -U postgres -d shapnts -v ON_ERROR_STOP=1 -f $f; done
+      - name: Workflow check
+        run: |
+          ./sha-api &
+          sleep 3
+          bash smoke.sh
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install && npm run build
+        working-directory: web
