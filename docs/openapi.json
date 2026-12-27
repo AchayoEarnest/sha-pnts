@@ -1,0 +1,508 @@
+{
+ "openapi": "3.0.3",
+ "info": {
+  "title": "SHA-PNTS API",
+  "version": "0.1.0"
+ },
+ "servers": [
+  {
+   "url": "/api/v1"
+  }
+ ],
+ "security": [
+  {
+   "bearer": []
+  }
+ ],
+ "components": {
+  "securitySchemes": {
+   "bearer": {
+    "type": "http",
+    "scheme": "bearer",
+    "bearerFormat": "JWT"
+   }
+  }
+ },
+ "paths": {
+  "/auth/login": {
+   "post": {
+    "summary": "Sign in",
+    "description": "Roles: public",
+    "responses": {
+     "default": {
+      "description": "JSON unless noted; errors are {\"error\": \"...\"}"
+     }
+    },
+    "security": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "username": {
+          "type": "string"
+         },
+         "password": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admissions": {
+   "post": {
+    "summary": "Register an admission",
+    "description": "Roles: clerk",
+    "responses": {
+     "default": {
+      "description": "JSON unless noted; errors are {\"error\": \"...\"}"
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "patient_number": {
+          "type": "string"
+         },
+         "admission_number": {
+          "type": "string"
+         },
+         "first_name": {
+          "type": "string"
+         },
+         "last_name": {
+          "type": "string"
+         },
+         "phone": {
+          "type": "string"
+         },
+         "department": {
+          "type": "string"
+         },
+         "preference": {
+          "type": "string"
+         },
+         "sms_consent": {
+          "type": "boolean"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admissions/{id}/payment-preference": {
+   "put": {
+    "summary": "Change payment preference",
+    "description": "Roles: clerk,sha_officer",
+    "responses": {
+     "default": {
+      "description": "JSON unless noted; errors are {\"error\": \"...\"}"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "preference": {
+          "type": "string"
+         },
+         "reason": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admissions/{id}/ward-actions": {
+   "post": {
+    "summary": "Record ward follow-up",
+    "description": "Roles: ward",
+    "responses": {
+     "default": {
+      "description": "JSON unless noted; errors are {\"error\": \"...\"}"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "action": {
+          "type": "string"
+         },
+         "remarks": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/patients/search": {
+   "post": {
+    "summary": "Search patients",
+    "description": "Roles: clerk,sha_officer",
+    "responses": {
+     "default": {
+      "description": "JSON unless noted; errors are {\"error\": \"...\"}"
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "q": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/sha/referrals": {
+   "get": {
+    "summary": "List open referrals",
+    "description": "Roles: sha_officer",
+    "responses": {
+     "default": {
+      "description": "JSON unless noted; errors are {\"error\": \"...\"}"
+     }
+    }
+   }
+  },
+  "/sha/referrals/{id}/status": {
+   "put": {
+    "summary": "Change referral status",
+    "description": "Roles: sha_officer",
+    "responses": {
+     "default": {
+      "description": "JSON unless noted; errors are {\"error\": \"...\"}"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "status": {
+          "type": "string"
+         },
+         "notes": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/sha/referrals/{id}/history": {
+   "get": {
+    "summary": "Case history",
+    "description": "Roles: sha_officer",
+    "responses": {
+     "default": {
+      "description": "JSON unless noted; errors are {\"error\": \"...\"}"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/sha/events": {
+   "get": {
+    "summary": "Live alerts (server-sent events)",
+    "description": "Roles: sha_officer",
+    "responses": {
+     "default": {
+      "description": "JSON unless noted; errors are {\"error\": \"...\"}"
+     }
+    }
+   }
+  },
+  "/notifications": {
+   "get": {
+    "summary": "SMS delivery outcomes",
+    "description": "Roles: sha_officer",
+    "responses": {
+     "default": {
+      "description": "JSON unless noted; errors are {\"error\": \"...\"}"
+     }
+    }
+   }
+  },
+  "/ward/patients": {
+   "get": {
+    "summary": "Open cases in own department",
+    "description": "Roles: ward",
+    "responses": {
+     "default": {
+      "description": "JSON unless noted; errors are {\"error\": \"...\"}"
+     }
+    }
+   }
+  },
+  "/discharge/alerts": {
+   "get": {
+    "summary": "Open ward alerts",
+    "description": "Roles: sha_officer",
+    "responses": {
+     "default": {
+      "description": "JSON unless noted; errors are {\"error\": \"...\"}"
+     }
+    }
+   }
+  },
+  "/discharge/alerts/{id}/resolve": {
+   "put": {
+    "summary": "Close an alert",
+    "description": "Roles: sha_officer",
+    "responses": {
+     "default": {
+      "description": "JSON unless noted; errors are {\"error\": \"...\"}"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "resolution": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/dashboard/management": {
+   "get": {
+    "summary": "Statistics (from, to, department)",
+    "description": "Roles: management",
+    "responses": {
+     "default": {
+      "description": "JSON unless noted; errors are {\"error\": \"...\"}"
+     }
+    },
+    "parameters": [
+     {
+      "name": "from",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "department",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/reports/unresolved-cases": {
+   "get": {
+    "summary": "CSV export (from, to, department)",
+    "description": "Roles: management",
+    "responses": {
+     "default": {
+      "description": "JSON unless noted; errors are {\"error\": \"...\"}"
+     }
+    },
+    "parameters": [
+     {
+      "name": "from",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "department",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/users": {
+   "get": {
+    "summary": "List users",
+    "description": "Roles: admin",
+    "responses": {
+     "default": {
+      "description": "JSON unless noted; errors are {\"error\": \"...\"}"
+     }
+    }
+   },
+   "post": {
+    "summary": "Add a user",
+    "description": "Roles: admin",
+    "responses": {
+     "default": {
+      "description": "JSON unless noted; errors are {\"error\": \"...\"}"
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "username": {
+          "type": "string"
+         },
+         "password": {
+          "type": "string"
+         },
+         "role": {
+          "type": "string"
+         },
+         "department": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/users/{id}/active": {
+   "put": {
+    "summary": "Enable or disable a user",
+    "description": "Roles: admin",
+    "responses": {
+     "default": {
+      "description": "JSON unless noted; errors are {\"error\": \"...\"}"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "active": {
+          "type": "boolean"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

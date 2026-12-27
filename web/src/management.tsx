@@ -28,7 +28,8 @@ export function Management({ session }: { session: Session }) {
         <input type={k === 'department' ? 'text' : 'date'} value={filter[k]}
           onChange={e => setFilter({ ...filter, [k]: e.target.value })} /></label>)}
     </div>
-    <button onClick={download}>Download unresolved cases (CSV)</button>
+    <button onClick={download}>Download unresolved cases (CSV)</button>{' '}
+    <button onClick={() => window.print()}>Print / Save as PDF</button>
     {error && <p role="alert" className="error">{error}</p>}
     {data && <>
       <div className="grid three">{Object.entries(data.totals).map(([k, v]) =>

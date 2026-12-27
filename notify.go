@@ -119,8 +119,9 @@ func sendOne(ctx context.Context, p Provider) (bool, error) {
 }
 
 func startWorker() {
-	if v := os.Getenv("SMS_PROVIDER"); v != "" && v != "mock" {
-		log.Fatal("only the mock SMS provider is implemented")
+	provider, err := chooseProvider(os.Getenv)
+	if err != nil {
+		log.Fatal(err)
 	}
 	after := 2 * time.Hour
 	if v := os.Getenv("REMINDER_AFTER"); v != "" {
@@ -137,7 +138,7 @@ func startWorker() {
 				log.Println("reminder job failed")
 			}
 			for i := 0; i < 20; i++ {
-				more, err := sendOne(ctx, mockProvider{})
+				more, err := sendOne(ctx, provider)
 				if err != nil {
 					log.Println("notification job failed")
 				}

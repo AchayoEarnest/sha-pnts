@@ -17,7 +17,10 @@ services:
     build: .
     environment:
       DATABASE_URL: postgres://postgres:${DB_PASSWORD}@db:5432/shapnts?sslmode=disable
-      SMS_PROVIDER: mock
+      SMS_PROVIDER: ${SMS_PROVIDER:-mock}
+      AT_USERNAME: ${AT_USERNAME:-}
+      AT_API_KEY: ${AT_API_KEY:-}
+      AT_SENDER_ID: ${AT_SENDER_ID:-}
       REMINDER_AFTER: ${REMINDER_AFTER:-2h}
       JWT_SECRET: ${JWT_SECRET:?set in .env}
     ports: ["127.0.0.1:8080:8080"]

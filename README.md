@@ -30,7 +30,7 @@ Planned layout as it grows: `backend/{cmd,internal/{auth,registration,referral,n
 - A declared preference is never treated as verified SHA cover.
 
 ## Not built yet
-real SMS provider, coordinator notifications, PDF reports, refresh/logout, migration tool, backups, full test coverage, OpenAPI, user guides.
+coordinator notifications, refresh/logout, migration tool, backups, full test coverage, .
 
 The web screens use plain CSS; Tailwind, shadcn/ui, TanStack Query, React Hook Form and Zod are not added yet.
 
@@ -39,3 +39,13 @@ Not ready for real patient data.
 ## Tests
 `go test ./...`, then with the system running: `bash smoke.sh`.
 Audit entries record attempted requests, not their outcome. Existing Docker databases need `docker compose down -v` (erases data).
+
+## API and CI
+Endpoints: `docs/openapi.json` (opens in Swagger Editor). GitHub Actions builds and checks every push.
+
+## Real SMS
+Default is the mock. To test with Africa's Talking, before `bash start.sh`:
+
+    export SMS_PROVIDER=africastalking AT_USERNAME=sandbox AT_API_KEY=your-sandbox-key
+
+Sandbox messages appear in their simulator. Never commit the key. See `docs/user-guide.md` for staff guides.
