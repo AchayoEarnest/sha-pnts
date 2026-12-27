@@ -113,6 +113,7 @@ function Desk({ session }: { session: Session }) {
         await new Promise(r => setTimeout(r, 3000))
       }
     }
+    load()
     listen()
     return () => stop.abort()
   }, [session, load])

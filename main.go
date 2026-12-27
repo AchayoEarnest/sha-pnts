@@ -291,6 +291,7 @@ func events(w http.ResponseWriter, r *http.Request) {
 	defer func() { mu.Lock(); delete(subs, ch); mu.Unlock() }()
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-store")
+	fmt.Fprint(w, ": connected\n\n")
 	f.Flush()
 	// Close after 5 minutes so clients must re-authenticate on reconnect.
 	end := time.After(5 * time.Minute)
