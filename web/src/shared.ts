@@ -1,6 +1,6 @@
 import { FormEvent } from 'react'
 
-export type Session = { token: string; role: string }
+export type Session = { username?: string; token: string; role: string }
 
 export const label = (s: string) => (s[0] + s.slice(1).toLowerCase()).replace(/_/g, ' ')
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import './style.css'
+import { Bell, ClipboardPlus, HeartPulse, LayoutDashboard, LogOut, PanelLeft, Search, Users, ClipboardList } from 'lucide-react'
 import { Admin } from './admin'
 import { Management } from './management'
 import { Ward, Alerts } from './ward'
@@ -19,10 +20,13 @@ const Field = (p: React.InputHTMLAttributes<HTMLInputElement> & { title: string 
 
 function Login({ done }: { done: (s: Session) => void }) {
   const [error, setError] = useState('')
-  return <form className="panel narrow" onSubmit={e => {
-    api('/auth/login', null, 'POST', values(e)).then(done, x => setError(x.message))
+  return <form className="panel narrow login" onSubmit={e => {
+    const v = values(e)
+    api('/auth/login', null, 'POST', v).then(s => done({ ...s, username: v.username }), x => setError(x.message))
   }}>
-    <h1>Sign in</h1>
+    <span className="logo"><HeartPulse size={28} /></span>
+    <h1>Welcome back</h1>
+    <p className="muted">Sign in to SHA patient navigation.</p>
     <Field title="Username" name="username" autoComplete="username" />
     <Field title="Password" name="password" type="password" autoComplete="current-password" />
     {error && <p role="alert" className="error">{error}</p>}
@@ -87,6 +91,7 @@ function Register({ session, from }: { session: Session; from?: Found }) {
 function Desk({ session }: { session: Session }) {
   const [rows, setRows] = useState<Referral[]>([])
   const [find, setFind] = useState('')
+  const [card, setCard] = useState(0)
   const [open, setOpen] = useState<number>()
   const [alert, setAlert] = useState('')
   const [error, setError] = useState('')
@@ -118,19 +123,25 @@ function Desk({ session }: { session: Session }) {
     return () => stop.abort()
   }, [session, load])
 
-  const shown = rows.filter(r => `${r.name} ${r.patient_number} ${r.admission_number} ${r.reference}`
+  const cards: [string, string[]][] = [['All open', STATUSES.concat('NEW_REFERRAL', 'NOTIFICATION_SENT')],
+    ['New', ['NEW_REFERRAL', 'NOTIFICATION_SENT', 'AWAITING_VISIT']], ['Being assisted', ['VISITED', 'PROCESSING']],
+    ['Documents needed', ['DOCUMENTATION_REQUIRED']], ['Verification pending', ['VERIFICATION_PENDING']], ['Escalated', ['ESCALATED']]]
+  const shown = rows.filter(r => cards[card][1].includes(r.status) && `${r.name} ${r.patient_number} ${r.admission_number} ${r.reference}`
     .toLowerCase().includes(find.toLowerCase()))
   return <section className="panel wide">
-    <h1>SHA desk: {rows.length} open</h1>
+    <h1>SHA desk</h1>
+    <div className="cards">{cards.map(([title, list], i) =>
+      <button key={title} type="button" className="card" aria-pressed={card === i} onClick={() => setCard(i)}>
+        <span>{title}</span><strong>{rows.filter(r => list.includes(r.status)).length}</strong></button>)}</div>
     {alert && <p role="status" className="slip">{alert} <button onClick={() => setAlert('')}>Dismiss</button></p>}
     {error && <p role="alert" className="error">{error}</p>}
     <Field title="Search name or number" value={find} onChange={e => setFind(e.target.value)} required={false} />
-    {!shown.length && <p>No open referrals to show.</p>}
+    {!shown.length && <p>No referrals match this view.</p>}
     {shown.map(r => <article key={r.id} className={['NEW_REFERRAL', 'NOTIFICATION_SENT'].includes(r.status) ? 'new' : ''}>
       <div><strong>{r.name}</strong> {r.preference === 'ASSISTANCE' && '(needs advice)'}
         <p>{r.reference}, patient {r.patient_number}, admission {r.admission_number}, {r.department}</p>
         <p>{r.phone || 'No phone number'}, registered {new Date(r.created_at).toLocaleString('en-KE')}</p></div>
-      <span className="badge">{label(r.status)}</span>
+      <span className="badge" data-s={r.status}>{label(r.status)}</span>
       <button onClick={() => setOpen(open === r.id ? undefined : r.id)}>Update or view history</button>
       {open === r.id && <History id={r.id} session={session} />}
       {open === r.id && <form onSubmit={e => {
@@ -153,17 +164,41 @@ function Clerk({ session }: { session: Session }) {
   </>
 }
 
+type Page = { name: string; icon: typeof Bell; body: React.ReactNode }
+
+function pages(s: Session): Page[] {
+  if (s.role === 'clerk') return [{ name: 'Registration', icon: ClipboardPlus, body: <Clerk session={s} /> }]
+  if (s.role === 'sha_officer') return [
+    { name: 'Referral queue', icon: ClipboardList, body: <Desk session={s} /> },
+    { name: 'Ward alerts', icon: Bell, body: <Alerts session={s} /> },
+    { name: 'Find patient', icon: Search, body: <Find session={s} /> }]
+  if (s.role === 'ward') return [{ name: 'Ward follow-up', icon: Bell, body: <Ward session={s} /> }]
+  if (s.role === 'management') return [{ name: 'Dashboard', icon: LayoutDashboard, body: <Management session={s} /> }]
+  return [{ name: 'Users', icon: Users, body: <Admin session={s} /> }]
+}
+
+function Shell({ session, signOut }: { session: Session; signOut: () => void }) {
+  const [page, setPage] = useState(0)
+  const [small, setSmall] = useState(false)
+  const list = pages(session)
+  return <div className={small ? 'shell small' : 'shell'}>
+    <aside>
+      <div className="brand"><HeartPulse size={24} /><span>SHA-PNTS</span></div>
+      <nav>{list.map(({ name, icon: Icon }, i) =>
+        <button key={name} title={name} aria-current={page === i ? 'page' : undefined} onClick={() => setPage(i)}>
+          <Icon size={18} /><span>{name}</span></button>)}</nav>
+      <div className="user"><b>{session.username}</b><small>{label(session.role.toUpperCase())}</small></div>
+      <button title="Collapse menu" aria-label="Collapse menu" onClick={() => setSmall(!small)}><PanelLeft size={18} /></button>
+      <button title="Sign out" onClick={signOut}><LogOut size={18} /><span>Sign out</span></button>
+    </aside>
+    {/* Pages stay mounted so the queue keeps receiving live alerts. */}
+    <main>{list.map((p, i) => <div key={p.name} hidden={page !== i}>{p.body}</div>)}</main>
+  </div>
+}
+
 function App() {
   const [session, setSession] = useState<Session | null>(null)
-  return <>
-    <header><b>SHA patient navigation</b>{session && <button onClick={() => setSession(null)}>Sign out</button>}</header>
-    <main>{!session ? <Login done={setSession} />
-      : session.role === 'clerk' ? <Clerk session={session} />
-      : session.role === 'sha_officer' ? <><Alerts session={session} /><Desk session={session} /><Find session={session} /></>
-      : session.role === 'ward' ? <Ward session={session} />
-      : session.role === 'management' ? <Management session={session} />
-      : session.role === 'admin' ? <Admin session={session} />
-      : <p>This role has no screen yet.</p>}</main>
-  </>
+  return session ? <Shell session={session} signOut={() => setSession(null)} />
+    : <main className="center"><Login done={setSession} /></main>
 }
 createRoot(document.getElementById('root')!).render(<App />)
