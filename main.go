@@ -137,6 +137,7 @@ func register(w http.ResponseWriter, r *http.Request) {
 		Department      string `json:"department"`
 		Preference      string `json:"preference"`
 		SMSConsent      bool   `json:"sms_consent"`
+		extraFields
 	}
 	if !decode(w, r, &in) {
 		return
@@ -153,6 +154,10 @@ func register(w http.ResponseWriter, r *http.Request) {
 	}
 	if (in.Phone != "" && !phoneRe.MatchString(in.Phone)) || (in.SMSConsent && in.Phone == "") {
 		fail(w, 422, "valid Kenyan mobile number required")
+		return
+	}
+	if msg := in.problem(); msg != "" {
+		fail(w, 422, msg)
 		return
 	}
 	ctx, uid := r.Context(), r.Context().Value(ctxKey{}).(claims).UID
@@ -174,6 +179,9 @@ func register(w http.ResponseWriter, r *http.Request) {
 			sms_consent,consent_at,consent_source,created_by) VALUES($1,$2,$3,$4,$5,
 			CASE WHEN $5 THEN now() END, CASE WHEN $5 THEN 'registration_desk' END,$6) RETURNING id`,
 			in.AdmissionNumber, pid, in.Department, in.Preference, in.SMSConsent, uid).Scan(&aid)
+	}
+	if err == nil {
+		err = in.extraFields.save(ctx, tx, pid, aid)
 	}
 	if err == nil && in.Preference != "CASH" {
 		err = tx.QueryRowContext(ctx, `INSERT INTO sha_referrals(reference,admission_id) VALUES(
@@ -202,9 +210,9 @@ func register(w http.ResponseWriter, r *http.Request) {
 
 func queue(w http.ResponseWriter, r *http.Request) {
 	rows, err := db.QueryContext(r.Context(), `SELECT s.id,s.reference,s.status,a.preference,
-		p.first_name||' '||p.last_name,p.patient_number,a.admission_number,p.phone,a.department,s.created_at
+		p.first_name||' '||p.last_name,p.patient_number,a.admission_number,p.phone,concat_ws(', ',a.department,NULLIF(a.ward,'')),s.created_at,COALESCE(u.username,'')
 		FROM sha_referrals s JOIN admissions a ON a.id=s.admission_id JOIN patients p ON p.id=a.patient_id
-		WHERE s.status NOT IN('COMPLETED','DECLINED') ORDER BY s.created_at DESC`)
+		LEFT JOIN users u ON u.id=s.assigned_to WHERE s.status NOT IN('COMPLETED','DECLINED') ORDER BY s.created_at DESC`)
 	if err != nil {
 		oops(w, err)
 		return
@@ -213,14 +221,14 @@ func queue(w http.ResponseWriter, r *http.Request) {
 	out := []map[string]any{}
 	for rows.Next() {
 		var id int
-		var ref, st, pref, name, pn, an, phone, dept string
+		var ref, st, pref, name, pn, an, phone, dept, officer string
 		var at time.Time
-		if err := rows.Scan(&id, &ref, &st, &pref, &name, &pn, &an, &phone, &dept, &at); err != nil {
+		if err := rows.Scan(&id, &ref, &st, &pref, &name, &pn, &an, &phone, &dept, &at, &officer); err != nil {
 			oops(w, err)
 			return
 		}
 		out = append(out, map[string]any{"id": id, "reference": ref, "status": st, "preference": pref, "name": name,
-			"patient_number": pn, "admission_number": an, "phone": phone, "department": dept, "created_at": at})
+			"patient_number": pn, "admission_number": an, "phone": phone, "department": dept, "created_at": at, "assigned": officer})
 	}
 	if err := rows.Err(); err != nil {
 		oops(w, err)
@@ -336,6 +344,8 @@ func main() {
 	r.Get("/api/v1/users", allow(listUsers, "admin"))
 	r.Post("/api/v1/users", allow(createUser, "admin"))
 	r.Put("/api/v1/users/{id}/active", allow(setActive, "admin"))
+	r.Post("/api/v1/sha/referrals/{id}/assign", allow(assign, "sha_officer"))
+	r.Post("/api/v1/sha/referrals/{id}/interactions", allow(interact, "sha_officer"))
 	startWorker()
 	s := &http.Server{Addr: ":8080", Handler: r, ReadHeaderTimeout: 5 * time.Second}
 	log.Println("API running on port 8080. Leave this window open.")

@@ -149,6 +149,8 @@ func history(w http.ResponseWriter, r *http.Request) {
 		FROM sha_status_history h LEFT JOIN users u ON u.id=h.changed_by WHERE h.referral_id=$1
 		UNION ALL SELECT c.changed_at,u.username,'PAYMENT_'||c.new,c.reason FROM preference_changes c
 		JOIN users u ON u.id=c.changed_by JOIN sha_referrals s ON s.admission_id=c.admission_id WHERE s.id=$1
+		UNION ALL SELECT i.at,u.username,'CONTACT_'||i.kind,i.notes FROM sha_interactions i
+		JOIN users u ON u.id=i.staff_id WHERE i.referral_id=$1
 		ORDER BY 1`, id)
 	if err != nil {
 		oops(w, err)

@@ -93,6 +93,27 @@
          },
          "sms_consent": {
           "type": "boolean"
+         },
+         "middle_name": {
+          "type": "string"
+         },
+         "date_of_birth": {
+          "type": "string"
+         },
+         "gender": {
+          "type": "string"
+         },
+         "alt_phone": {
+          "type": "string"
+         },
+         "kin_name": {
+          "type": "string"
+         },
+         "kin_phone": {
+          "type": "string"
+         },
+         "ward": {
+          "type": "string"
          }
         }
        }
@@ -500,6 +521,81 @@
         }
        }
       }
+     }
+    }
+   }
+  },
+  "/sha/referrals/{id}/assign": {
+   "post": {
+    "summary": "Take or release a case",
+    "description": "Roles: sha_officer",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "mine": {
+          "type": "boolean"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "default": {
+      "description": "JSON"
+     }
+    }
+   }
+  },
+  "/sha/referrals/{id}/interactions": {
+   "post": {
+    "summary": "Record a contact or note",
+    "description": "Roles: sha_officer",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "kind": {
+          "type": "string"
+         },
+         "notes": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "default": {
+      "description": "JSON"
      }
     }
    }

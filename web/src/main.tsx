@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useState, FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import './style.css'
+import { Casework } from './casework'
 import { Bell, ClipboardPlus, HeartPulse, LayoutDashboard, LogOut, PanelLeft, Search, Users, ClipboardList } from 'lucide-react'
 import { Admin } from './admin'
 import { Management } from './management'
 import { Ward, Alerts } from './ward'
 import { api, label, values, Session } from './shared'
-import { Find, History, Found } from './cases'
+import { Find, Found } from './cases'
 
 type Referral = { id: number; reference: string; status: string; preference: string; name: string;
-  patient_number: string; admission_number: string; phone: string; department: string; created_at: string }
+  patient_number: string; admission_number: string; phone: string; department: string; created_at: string; assigned: string }
 
 const STATUSES = ['AWAITING_VISIT', 'VISITED', 'PROCESSING', 'DOCUMENTATION_REQUIRED',
   'VERIFICATION_PENDING', 'COMPLETED', 'ESCALATED', 'DECLINED']
@@ -68,6 +69,19 @@ function Register({ session, from }: { session: Session; from?: Found }) {
         pattern="(\+254|0)[17][0-9]{8}" placeholder="07XXXXXXXX" />
       <Field title="Department" name="department" defaultValue={from?.department} />
     </div>
+    <details>
+      <summary>More details (optional)</summary>
+      <div className="grid">
+        <label>Middle name<input name="middle_name" /></label>
+        <label>Date of birth<input name="date_of_birth" type="date" /></label>
+        <label>Gender<select name="gender"><option value="">Not recorded</option>
+          <option value="FEMALE">Female</option><option value="MALE">Male</option><option value="OTHER">Other</option></select></label>
+        <label>Ward<input name="ward" /></label>
+        <label>Alternative phone<input name="alt_phone" type="tel" placeholder="07XXXXXXXX" /></label>
+        <label>Next of kin name<input name="kin_name" /></label>
+        <label>Next of kin phone<input name="kin_phone" type="tel" placeholder="07XXXXXXXX" /></label>
+      </div>
+    </details>
     <fieldset>
       <legend>How would you like to pay for your hospital services?</legend>
       <div className="grid three">
@@ -92,6 +106,7 @@ function Desk({ session }: { session: Session }) {
   const [rows, setRows] = useState<Referral[]>([])
   const [find, setFind] = useState('')
   const [card, setCard] = useState(0)
+  const [onlyMine, setOnlyMine] = useState(false)
   const [open, setOpen] = useState<number>()
   const [alert, setAlert] = useState('')
   const [error, setError] = useState('')
@@ -126,7 +141,7 @@ function Desk({ session }: { session: Session }) {
   const cards: [string, string[]][] = [['All open', STATUSES.concat('NEW_REFERRAL', 'NOTIFICATION_SENT')],
     ['New', ['NEW_REFERRAL', 'NOTIFICATION_SENT', 'AWAITING_VISIT']], ['Being assisted', ['VISITED', 'PROCESSING']],
     ['Documents needed', ['DOCUMENTATION_REQUIRED']], ['Verification pending', ['VERIFICATION_PENDING']], ['Escalated', ['ESCALATED']]]
-  const shown = rows.filter(r => cards[card][1].includes(r.status) && `${r.name} ${r.patient_number} ${r.admission_number} ${r.reference}`
+  const shown = rows.filter(r => cards[card][1].includes(r.status) && (!onlyMine || r.assigned === session.username) && `${r.name} ${r.patient_number} ${r.admission_number} ${r.reference}`
     .toLowerCase().includes(find.toLowerCase()))
   return <section className="panel wide">
     <h1>SHA desk</h1>
@@ -135,15 +150,17 @@ function Desk({ session }: { session: Session }) {
         <span>{title}</span><strong>{rows.filter(r => list.includes(r.status)).length}</strong></button>)}</div>
     {alert && <p role="status" className="slip">{alert} <button onClick={() => setAlert('')}>Dismiss</button></p>}
     {error && <p role="alert" className="error">{error}</p>}
+    <label><input type="checkbox" checked={onlyMine} onChange={e => setOnlyMine(e.target.checked)} /> Only my cases</label>
     <Field title="Search name or number" value={find} onChange={e => setFind(e.target.value)} required={false} />
     {!shown.length && <p>No referrals match this view.</p>}
     {shown.map(r => <article key={r.id} className={['NEW_REFERRAL', 'NOTIFICATION_SENT'].includes(r.status) ? 'new' : ''}>
       <div><strong>{r.name}</strong> {r.preference === 'ASSISTANCE' && '(needs advice)'}
         <p>{r.reference}, patient {r.patient_number}, admission {r.admission_number}, {r.department}</p>
-        <p>{r.phone || 'No phone number'}, registered {new Date(r.created_at).toLocaleString('en-KE')}</p></div>
+        <p>{r.phone || 'No phone number'}, registered {new Date(r.created_at).toLocaleString('en-KE')}</p>
+        <p>{r.assigned ? 'Assigned to ' + r.assigned : 'Unassigned'}</p></div>
       <span className="badge" data-s={r.status}>{label(r.status)}</span>
-      <button onClick={() => setOpen(open === r.id ? undefined : r.id)}>Update or view history</button>
-      {open === r.id && <History id={r.id} session={session} />}
+      <button onClick={() => setOpen(open === r.id ? undefined : r.id)}>Open case</button>
+      {open === r.id && <Casework id={r.id} assigned={r.assigned} session={session} onChange={load} />}
       {open === r.id && <form onSubmit={e => {
         api(`/sha/referrals/${r.id}/status`, session, 'PUT', values(e))
           .then(() => { setOpen(undefined); load() }, x => setError(x.message))
