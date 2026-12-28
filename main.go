@@ -346,6 +346,8 @@ func main() {
 	r.Put("/api/v1/users/{id}/active", allow(setActive, "admin"))
 	r.Post("/api/v1/sha/referrals/{id}/assign", allow(assign, "sha_officer"))
 	r.Post("/api/v1/sha/referrals/{id}/interactions", allow(interact, "sha_officer"))
+	r.Get("/api/v1/settings", allow(getSettings, "admin"))
+	r.Put("/api/v1/settings", allow(putSettings, "admin"))
 	startWorker()
 	s := &http.Server{Addr: ":8080", Handler: r, ReadHeaderTimeout: 5 * time.Second}
 	log.Println("API running on port 8080. Leave this window open.")

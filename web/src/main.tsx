@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import './style.css'
+import { Settings } from './settings'
+import { Settings as Cog } from 'lucide-react'
 import { Casework } from './casework'
 import { Bell, ClipboardPlus, HeartPulse, LayoutDashboard, LogOut, PanelLeft, Search, Users, ClipboardList } from 'lucide-react'
 import { Admin } from './admin'
@@ -191,7 +193,8 @@ function pages(s: Session): Page[] {
     { name: 'Find patient', icon: Search, body: <Find session={s} /> }]
   if (s.role === 'ward') return [{ name: 'Ward follow-up', icon: Bell, body: <Ward session={s} /> }]
   if (s.role === 'management') return [{ name: 'Dashboard', icon: LayoutDashboard, body: <Management session={s} /> }]
-  return [{ name: 'Users', icon: Users, body: <Admin session={s} /> }]
+  return [{ name: 'Users', icon: Users, body: <Admin session={s} /> },
+    { name: 'Settings', icon: Cog, body: <Settings session={s} /> }]
 }
 
 function Shell({ session, signOut }: { session: Session; signOut: () => void }) {

@@ -82,8 +82,14 @@ func wardAction(w http.ResponseWriter, r *http.Request) {
 	_, err = tx.ExecContext(ctx, `INSERT INTO ward_actions(admission_id,staff_id,action,remarks) VALUES($1,$2,$3,$4)`,
 		aid, uid, in.Action, strings.TrimSpace(in.Remarks))
 	if err == nil && alert != "" {
-		_, err = tx.ExecContext(ctx, `INSERT INTO desk_alerts(admission_id,kind,raised_by) VALUES($1,$2,$3)
+		var res sql.Result
+		res, err = tx.ExecContext(ctx, `INSERT INTO desk_alerts(admission_id,kind,raised_by) VALUES($1,$2,$3)
 			ON CONFLICT DO NOTHING`, aid, alert, uid)
+		if err == nil && alert == "DISCHARGE" {
+			if n, _ := res.RowsAffected(); n > 0 {
+				err = notifyCoordinator(ctx, tx, aid)
+			}
+		}
 	}
 	if err == nil {
 		err = tx.Commit()

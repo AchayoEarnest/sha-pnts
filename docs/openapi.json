@@ -599,6 +599,44 @@
      }
     }
    }
+  },
+  "/settings": {
+   "get": {
+    "summary": "Read notification settings",
+    "description": "Roles: admin",
+    "responses": {
+     "default": {
+      "description": "JSON"
+     }
+    }
+   },
+   "put": {
+    "summary": "Save notification settings",
+    "description": "Roles: admin",
+    "responses": {
+     "default": {
+      "description": "JSON"
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "coordinator_phone": {
+          "type": "string"
+         },
+         "reminder_hours": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
   }
  }
 }

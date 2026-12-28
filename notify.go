@@ -134,7 +134,7 @@ func startWorker() {
 	go func() {
 		for range time.Tick(10 * time.Second) {
 			ctx := context.Background()
-			if queueReminders(ctx, after) != nil {
+			if queueReminders(ctx, reminderAfter(ctx, after)) != nil {
 				log.Println("reminder job failed")
 			}
 			for i := 0; i < 20; i++ {
